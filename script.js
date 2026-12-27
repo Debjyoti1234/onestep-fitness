@@ -1,92 +1,53 @@
-/* =========================================
-   ONESTEP FITNESS
-   MAIN JAVASCRIPT
-========================================= */
-
 const menuToggle = document.getElementById("menuToggle");
 const navMenu = document.querySelector(".nav-menu");
-
-
-/* =========================================
-   MOBILE NAVIGATION
-========================================= */
-
-if (menuToggle && navMenu) {
-
-    menuToggle.addEventListener("click", () => {
-
-        navMenu.classList.toggle("active");
-
-        menuToggle.classList.toggle("active");
-
-        /* Update accessibility label */
-
-        const isOpen = navMenu.classList.contains("active");
-
-        menuToggle.setAttribute(
-            "aria-label",
-            isOpen ? "Close menu" : "Open menu"
-        );
-
-    });
-
-
-    /* Close menu after clicking a link */
-
-    const navLinks = document.querySelectorAll(".nav-link");
-
-    navLinks.forEach(link => {
-
-        link.addEventListener("click", () => {
-
-            navMenu.classList.remove("active");
-
-            menuToggle.classList.remove("active");
-
-            menuToggle.setAttribute(
-                "aria-label",
-                "Open menu"
-            );
-
-        });
-
-    });
-
-}
-/* =========================================
-   ACTIVE NAVBAR ON SCROLL
-========================================= */
-
+const header = document.querySelector(".navbar");
+const navLinks = document.querySelectorAll(".nav-link");
 const sections = document.querySelectorAll("section[id]");
-const allNavLinks = document.querySelectorAll(".nav-link");
 
-window.addEventListener("scroll", () => {
+// Stop each section just below the top menu
+function setOffset() {
+  if (header) document.documentElement.style.scrollPaddingTop = header.offsetHeight + "px";
+}
+setOffset();
+window.addEventListener("resize", setOffset);
 
-    let currentSection = "";
+// Mobile menu
+function setMenu(open) {
+  navMenu.classList.toggle("active", open);
+  menuToggle.classList.toggle("active", open);
+  menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+}
+if (menuToggle && navMenu) {
+  menuToggle.addEventListener("click", () => setMenu(!navMenu.classList.contains("active")));
+  navLinks.forEach(link => link.addEventListener("click", () => setMenu(false)));
+}
 
-    sections.forEach(section => {
+// Highlight the current section in the menu
+function highlight() {
+  let current = "";
+  const line = (header ? header.offsetHeight : 0) + 40;
+  sections.forEach(s => {
+    if (s.getBoundingClientRect().top <= line) current = s.id;
+  });
+  navLinks.forEach(l => l.classList.toggle("active", l.getAttribute("href") === "#" + current));
+}
+window.addEventListener("scroll", highlight);
+highlight();
 
-        const sectionTop = section.offsetTop - 120;
-        const sectionHeight = section.offsetHeight;
-
-        if (
-            window.scrollY >= sectionTop &&
-            window.scrollY < sectionTop + sectionHeight
-        ) {
-            currentSection = section.getAttribute("id");
-        }
-
+// Fade-in on scroll
+if ("IntersectionObserver" in window) {
+  const watcher = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add("show");
+        watcher.unobserve(e.target);
+      }
     });
-
-
-    allNavLinks.forEach(link => {
-
-        link.classList.remove("active");
-
-        if (link.getAttribute("href") === `#${currentSection}`) {
-            link.classList.add("active");
-        }
-
-    });
-
-});
+  });
+  document.querySelectorAll(
+    ".about-image, .about-content, .facility-card, .trainer-card, .plan-card, .gallery-item, .testimonial-card, .contact-content"
+  ).forEach(el => {
+    el.classList.add("reveal");
+    watcher.observe(el);
+  });
+}
